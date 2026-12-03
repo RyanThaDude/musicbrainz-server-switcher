@@ -1,0 +1,20 @@
+uuid = "d1bd7736-49c6-4665-aef8-ae867eeac7d0"
+name = "MusicBrainz Server Switcher"
+description = "Easily switch and retain custom MusicBrainz servers and ports on the fly."
+long_description = """
+Easily switch between MusicBrainz servers and ports in MusicBrainz Picard v3.
+
+Features:
+- Save and retain multiple custom MusicBrainz server profiles (hostname and port)
+- Quick-switch servers on the fly from a dedicated top toolbar button and Tools menu
+- Disable rate limiting for local mirror instances (e.g., Docker / LAN servers)
+- Configurable submission settings per server
+- Test Connection button to verify server reachability before saving
+- Detects when servers are changed in Picard's standard settings and prompts to save as a preset
+"""
+api = ["3.0"]
+authors = ["Ryan"]
+license = "GPL-2.0-or-later"
+license_url = "https://www.gnu.org/licenses/gpl-2.0.html"
+categories = ["ui", "other"]
+min_python_version = "3.10"
