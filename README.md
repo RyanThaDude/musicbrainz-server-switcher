@@ -16,7 +16,8 @@ In standard MusicBrainz Picard:
 2. **One-Click Toolbar Switcher**: A main toolbar button (`MB: <Active Server> ▾`) with an instant dropdown menu to switch servers immediately.
 3. **Built-in Fast Mode (Rate Limiting Toggle)**: Allows disabling artificial rate limiting (0ms delay) on local mirrors without needing any additional plugins.
 4. **Test Connection Utility**: Quickly verify server reachability before saving a preset.
-5. **External Change Detection**: Detects if a server was changed manually in Picard's built-in *Options > General* and prompts to save it as a preset.
+5. **Refresh from Main**: Reload a release from musicbrainz.org via the right-click menu, without switching servers. Handy for new releases your mirror has not replicated yet.
+6. **External Change Detection**: Detects if a server was changed manually in Picard's built-in *Options > General* and prompts to save it as a preset.
 
 ---
 
@@ -55,7 +56,13 @@ picard-cli plugins install /path/to/musicbrainz-server-switcher
 - Select any server to switch Picard's active lookup server instantly. A brief confirmation appears in Picard's bottom status bar.
 - If a server has Fast Mode enabled, it displays with a `⚡ Fast` badge.
 
-### 2. Managing Presets
+### 2. Refreshing from the Main Server
+- Right-click one or more releases (or tracks) and choose **Plugins** > **Refresh from MusicBrainz Main**.
+- The selected releases are reloaded from `musicbrainz.org`; choosing a track reloads its whole release. The active server does not change.
+- This also works for a release that failed to load because your mirror does not have it yet.
+- Picard's regular **Refresh** still uses the active server.
+
+### 3. Managing Presets
 - Go to **Options** > **Options...** > **Plugins** > **Server Switcher** (or choose **⚙ Manage Servers...** from the toolbar dropdown).
 - **Add...**: Enter a display name, hostname/IP, port, and options (Fast Mode, Submissions).
 - **Test Connection**: Pings the target server to verify that the host and port are open and reachable.

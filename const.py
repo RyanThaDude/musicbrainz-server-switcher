@@ -8,12 +8,15 @@ PLUGIN_NAME = "MusicBrainz Server Switcher"
 CONFIG_SERVERS = "saved_servers"
 CONFIG_AUTO_PROMPT = "auto_prompt_unknown_servers"
 
+# Server used by "Refresh from MusicBrainz Main"
+MAIN_SERVER_HOST = "musicbrainz.org"
+
 # Default official MusicBrainz servers
 DEFAULT_SERVERS = [
     {
         "id": "official-main",
         "name": "MusicBrainz Main",
-        "host": "musicbrainz.org",
+        "host": MAIN_SERVER_HOST,
         "port": 443,
         "disable_rate_limit": False,
         "use_for_submission": False,

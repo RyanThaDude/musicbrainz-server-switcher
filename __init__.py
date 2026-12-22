@@ -6,10 +6,12 @@ from typing import Optional
 from picard.plugin3.api import PluginApi
 
 try:
+    from .main_refresh import RefreshFromMainServerAction
     from .server_manager import ServerManager
     from .ui.options_page import ServerSwitcherOptionsPage
     from .ui.toolbar_action import SwitchServerToolsMenuAction, ToolbarQuickSwitcher
 except (ImportError, ValueError):
+    from main_refresh import RefreshFromMainServerAction
     from server_manager import ServerManager
     from ui.options_page import ServerSwitcherOptionsPage
     from ui.toolbar_action import SwitchServerToolsMenuAction, ToolbarQuickSwitcher
@@ -38,6 +40,10 @@ def enable(api: PluginApi) -> None:
 
     # Register Action in Tools -> Plugin Tools menu
     api.register_tools_menu_action(SwitchServerToolsMenuAction)
+
+    # Register the right-click action for releases and tracks
+    api.register_album_action(RefreshFromMainServerAction)
+    api.register_track_action(RefreshFromMainServerAction)
 
     api.logger.info("MusicBrainz Server Switcher plugin enabled successfully.")
 

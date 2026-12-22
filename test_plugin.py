@@ -20,6 +20,7 @@ from server_manager import ServerManager
 from ui.server_dialog import ServerDialog
 from ui.options_page import ServerSwitcherOptionsPage
 from ui.toolbar_action import ToolbarQuickSwitcher
+from main_refresh import RefreshFromMainServerAction, refresh_from_main_server
 import __init__ as plugin_module
 
 
@@ -81,12 +82,20 @@ class MockPluginApi:
         self.tagger = mock_tagger
         self.registered_options_pages = []
         self.registered_tools_actions = []
+        self.registered_album_actions = []
+        self.registered_track_actions = []
 
     def register_options_page(self, page_cls):
         self.registered_options_pages.append(page_cls)
 
     def register_tools_menu_action(self, action_cls):
         self.registered_tools_actions.append(action_cls)
+
+    def register_album_action(self, action_cls):
+        self.registered_album_actions.append(action_cls)
+
+    def register_track_action(self, action_cls):
+        self.registered_track_actions.append(action_cls)
 
 
 class TestPluginManifest(unittest.TestCase):
@@ -162,6 +171,71 @@ class TestServerManager(unittest.TestCase):
         self.assertEqual(signal_received[0]["name"], "MusicBrainz Beta")
 
 
+class FakeTagger:
+    def __init__(self):
+        self.webservice = MagicMock()
+        self.mb_api = self.local_api = MagicMock()
+
+    def refresh(self, objs):
+        for obj in objs:
+            obj.load(priority=True, refresh=True)
+
+
+class FakeAlbum:
+    """Loads like picard.album.Album: a follow-up request is made by the handler."""
+
+    can_refresh = True
+
+    def __init__(self, tagger):
+        self.tagger = tagger
+
+    def load(self, priority=False, refresh=False):
+        self.tagger.mb_api.get_release_by_id("abc", self._loaded, priority=priority, refresh=refresh)
+
+    def _loaded(self, document, http, error):
+        self.tagger.mb_api.browse_recordings(MagicMock(), inc=("work-rels",), release="abc")
+
+
+class FakeTrack:
+    can_refresh = False
+
+    def __init__(self, album):
+        self.album = album
+
+
+class TestRefreshFromMainServer(unittest.TestCase):
+    def setUp(self):
+        self.tagger = FakeTagger()
+        self.album = FakeAlbum(self.tagger)
+
+    def _requests(self):
+        return [c.kwargs for c in self.tagger.webservice.get_url.call_args_list]
+
+    def test_all_requests_use_main_server(self):
+        self.assertEqual(refresh_from_main_server(self.tagger, [self.album]), 1)
+        self.assertIs(self.tagger.mb_api, self.tagger.local_api)
+
+        first = self._requests()[0]
+        self.assertEqual(first["url"].toString(), "https://musicbrainz.org/ws/2/release/abc")
+        self.assertTrue(first["refresh"])
+
+        first["handler"]({}, None, None)
+        self.assertEqual(self._requests()[1]["url"].toString(), "https://musicbrainz.org/ws/2/recording")
+        self.assertIs(self.tagger.mb_api, self.tagger.local_api)
+        self.tagger.local_api.browse_recordings.assert_not_called()
+
+    def test_server_restored_after_error(self):
+        self.album.load = MagicMock(side_effect=RuntimeError)
+        with self.assertRaises(RuntimeError):
+            refresh_from_main_server(self.tagger, [self.album])
+        self.assertIs(self.tagger.mb_api, self.tagger.local_api)
+
+    def test_tracks_reload_their_album_once(self):
+        objs = [FakeTrack(self.album), FakeTrack(self.album), self.album, object()]
+        self.assertEqual(refresh_from_main_server(self.tagger, objs), 1)
+        self.assertEqual(len(self._requests()), 1)
+
+
 class TestUIComponents(unittest.TestCase):
     def setUp(self):
         self.api = MockPluginApi()
@@ -212,6 +286,8 @@ class TestUIComponents(unittest.TestCase):
         plugin_module.enable(self.api)
         self.assertEqual(len(self.api.registered_options_pages), 1)
         self.assertEqual(len(self.api.registered_tools_actions), 1)
+        self.assertEqual(self.api.registered_album_actions, [RefreshFromMainServerAction])
+        self.assertEqual(self.api.registered_track_actions, [RefreshFromMainServerAction])
         self.assertIsNotNone(self.api.quick_switcher.button)
 
         plugin_module.disable()
